@@ -7,7 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <style>
 :root {
---bg: #0f1117;
+--bg: #1b1b1b;
 --card: #1a1d26;
 --border: #2a2f3d;
 --text: #e6edf3;
@@ -64,6 +64,19 @@ display: flex;
 align-items: center;
 justify-content: space-between;
 gap: 16px;
+}
+.section-divider {
+  margin: 28px 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.legacy-card {
+  opacity: 0.78;
 }
 .rank { font-size: 1.4rem; font-weight: 800; color: var(--accent); min-width: 48px; }
 .info { flex: 1; }
@@ -149,29 +162,47 @@ container.innerHTML = "";
 return;
 }
 status.classList.add('hidden');
+
+let isLegacy = false;
+let legacyRank = 1;
+
 container.innerHTML = data.map((row, i) => {
-const rank = getVal(row, 'Rank', '#') || (i + 1);
-const name = getVal(row, 'Level Name', 'Level', 'Name') || 'Untitled Level';
-const creator = getVal(row, 'Creator', 'Author') || 'Unknown';
+const rank = getVal(row, 'Rank', '#');
+const name = getVal(row, 'Level Name', 'Level', 'Name');
+const creator = getVal(row, 'Creator', 'Author');
 const tier = getVal(row, 'Tier/AREDL', 'Tier', 'AREDL');
 const victor = getVal(row, 'First Victor', 'Verifier');
-const points = getVal(row, 'Points', 'Pts') || '—';
-const metaParts = [`by ${creator}`];
+const points = getVal(row, 'Points', 'Pts');
+
+if (rank.toLowerCase() === 'legacy' || name.toLowerCase() === 'legacy') {
+isLegacy = true;
+return `<h2 class="section-divider">Legacy List</h2>`;
+}
+
+if (name.toLowerCase() === 'level name' || (!name && !creator)) {
+return '';
+}
+
+const metaParts = [`by ${creator || 'Unknown'}`];
 if (tier) metaParts.push(tier);
 if (victor) metaParts.push(`First Victor: ${victor}`);
+
+const displayRank = isLegacy
+? `L#${legacyRank++}`
+: (rank ? `#${rank}` : `#${i + 1}`);
+
 return `
-<div class="card">
-<div class="rank">#${rank}</div>
+<div class="card ${isLegacy ? 'legacy-card' : ''}">
+<div class="rank">${displayRank}</div>
 <div class="info">
 <div class="level-name">${name}</div>
 <div class="meta">${metaParts.join(' • ')}</div>
 </div>
-<div class="points">${points} pts</div>
+<div class="points">${isLegacy ? 'Legacy' : (points || '0') + ' pts'}</div>
 </div>
 `;
 }).join('');
 }
-
 function renderLeaderboard(data) {
 const tbody = document.getElementById('lb-body');
 const status = document.getElementById('lb-status');
