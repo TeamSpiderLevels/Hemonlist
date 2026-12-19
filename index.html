@@ -189,8 +189,9 @@ if (tier) metaParts.push(tier);
 if (victor) metaParts.push(`First Victor: ${victor}`);
 
 const displayRank = isLegacy
-? `L#${legacyRank++}`
-: (rank ? `#${rank}` : `#${i + 1}`);
+  ? '—'
+  : `#${rank}`;
+
 
 return `
 <div class="card ${isLegacy ? 'legacy-card' : ''}">
