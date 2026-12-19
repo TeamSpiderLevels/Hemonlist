@@ -118,6 +118,7 @@ th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-s
 <th>Player</th>
 <th>Points</th>
 <th>Completions</th>
+<th>Active List Completions</th>
 <th>Verifications</th>
 <th>Hardest Demon</th>
 <th>Rank</th>
@@ -221,6 +222,7 @@ tbody.innerHTML = data.map((row, i) => `
 <td>${getVal(row, 'Player', 'Name') || 'Unknown'}</td>
 <td>${getVal(row, 'Points', 'Pts') || '0'}</td>
 <td>${getVal(row, 'Completions', 'Demons') || '0'}</td>
+<td>${getVal(row, 'Active List Completions', 'Active List Completion', 'Active Completions') || '0'}</td>
 <td>${getVal(row, 'Verifications') || '0'}</td>
 <td>${getVal(row, 'Hardest Demon', 'Hardest') || '—'}</td>
 <td>${getVal(row, 'Hardest Demon Rank', 'Rank') || '—'}</td>
