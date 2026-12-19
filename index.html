@@ -1,1 +1,205 @@
-<h1>Hemonlist coming soon</h1>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Hemonlist</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root {
+--bg: #0f1117;
+--card: #1a1d26;
+--border: #2a2f3d;
+--text: #e6edf3;
+--muted: #8b949e;
+--accent: #00d4ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+body { background: var(--bg); color: var(--text); min-height: 100vh; }
+header {
+background: var(--card);
+border-bottom: 1px solid var(--border);
+padding: 16px 24px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 12px;
+}
+header h1 { font-size: 1.5rem; letter-spacing: 0.5px; color: var(--accent); }
+nav { display: flex; gap: 8px; }
+nav button {
+background: transparent;
+color: var(--muted);
+border: 1px solid var(--border);
+padding: 8px 16px;
+border-radius: 6px;
+cursor: pointer;
+font-weight: 600;
+transition: 0.15s;
+}
+nav button.active, nav button:hover {
+background: var(--accent);
+color: #0b0d12;
+border-color: var(--accent);
+}
+main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+#search {
+width: 100%;
+padding: 12px 16px;
+margin-bottom: 20px;
+border-radius: 8px;
+border: 1px solid var(--border);
+background: var(--card);
+color: var(--text);
+font-size: 1rem;
+}
+.card {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 10px;
+padding: 16px 20px;
+margin-bottom: 12px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 16px;
+}
+.rank { font-size: 1.4rem; font-weight: 800; color: var(--accent); min-width: 48px; }
+.info { flex: 1; }
+.level-name { font-size: 1.15rem; font-weight: 700; }
+.meta { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+.points { font-weight: 700; color: #fff; background: #262b38; padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.hidden { display: none; }
+.status { color: var(--muted); text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+<h1>HEMONLIST</h1>
+<nav>
+<button id="btn-list" class="active" onclick="showTab('list')">Demonlist</button>
+<button id="btn-lb" onclick="showTab('lb')">Leaderboard</button>
+</nav>
+</header>
+
+<main>
+<input type="text" id="search" placeholder="Search levels or players..." oninput="filterItems()" />
+
+<div id="tab-list">
+<div class="status" id="list-status">Loading levels...</div>
+<div id="list-container"></div>
+</div>
+
+<div id="tab-lb" class="hidden">
+<div class="status" id="lb-status">Loading leaderboard...</div>
+<div class="table-wrap">
+<table id="lb-table" class="hidden">
+<thead>
+<tr>
+<th>#</th>
+<th>Player</th>
+<th>Points</th>
+<th>Completions</th>
+<th>Verifications</th>
+<th>Hardest Demon</th>
+<th>Rank</th>
+</tr>
+</thead>
+<tbody id="lb-body"></tbody>
+</table>
+</div>
+</div>
+</main>
+
+<script>
+const LIST_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSxrEwMop9qHaNIqR4VeqjsJw5Dfq8-mhZ_OE96r8SwNK11MMzX9cflxqotdKkCcKlwciJ2Nx4Wonj9/pubhtml?gid=0&single=true";
+const LEADERBOARD_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSxrEwMop9qHaNIqR4VeqjsJw5Dfq8-mhZ_OE96r8SwNK11MMzX9cflxqotdKkCcKlwciJ2Nx4Wonj9/pubhtml?gid=1704197593&single=true";
+
+let allLevels = [];
+let allPlayers = [];
+
+function showTab(tab) {
+document.getElementById('tab-list').classList.toggle('hidden', tab !== 'list');
+document.getElementById('tab-lb').classList.toggle('hidden', tab !== 'lb');
+document.getElementById('btn-list').classList.toggle('active', tab === 'list');
+document.getElementById('btn-lb').classList.toggle('active', tab === 'lb');
+}
+
+function renderLevels(data) {
+const container = document.getElementById('list-container');
+const status = document.getElementById('list-status');
+if (!data.length) {
+status.classList.remove('hidden');
+status.textContent = "No levels found.";
+container.innerHTML = "";
+return;
+}
+status.classList.add('hidden');
+container.innerHTML = data.map((row, i) => `
+<div class="card">
+<div class="rank">#${row['Rank'] || i + 1}</div>
+<div class="info">
+<div class="level-name">${row['Level Name'] || 'Untitled Level'}</div>
+<div class="meta">by ${row['Creator'] || 'Unknown'}${row['Tier/AREDL'] ? ' • ' + row['Tier/AREDL'] : ''}${row['First Victor'] ? ' • First Victor: ' + row['First Victor'] : ''}</div>
+</div>
+<div class="points">${row['Points'] || '—'} pts</div>
+</div>
+`).join('');
+}
+
+function renderLeaderboard(data) {
+const tbody = document.getElementById('lb-body');
+const status = document.getElementById('lb-status');
+const table = document.getElementById('lb-table');
+if (!data.length) {
+status.classList.remove('hidden');
+status.textContent = "No players found.";
+table.classList.add('hidden');
+return;
+}
+status.classList.add('hidden');
+table.classList.remove('hidden');
+tbody.innerHTML = data.map((row, i) => `
+<tr>
+<td><strong>#${i + 1}</strong></td>
+<td>${row['Player'] || 'Unknown'}</td>
+<td>${row['Points'] || '0'}</td>
+<td>${row['Completions'] || '0'}</td>
+<td>${row['Verifications'] || '0'}</td>
+<td>${row['Hardest Demon'] || '—'}</td>
+<td>${row['Hardest Demon Rank'] || '—'}</td>
+</tr>
+`).join('');
+}
+
+function filterItems() {
+const q = document.getElementById('search').value.toLowerCase();
+renderLevels(allLevels.filter(r => JSON.stringify(r).toLowerCase().includes(q)));
+renderLeaderboard(allPlayers.filter(r => JSON.stringify(r).toLowerCase().includes(q)));
+}
+
+if (LIST_CSV_URL.startsWith('http')) {
+Papa.parse(LIST_CSV_URL, {
+download: true, header: true, skipEmptyLines: true,
+complete: (res) => { allLevels = res.data; renderLevels(allLevels); }
+});
+} else {
+document.getElementById('list-status').textContent = "Missing LIST_CSV_URL.";
+}
+
+if (LEADERBOARD_CSV_URL.startsWith('http')) {
+Papa.parse(LEADERBOARD_CSV_URL, {
+download: true, header: true, skipEmptyLines: true,
+complete: (res) => { allPlayers = res.data; renderLeaderboard(allPlayers); }
+});
+} else {
+document.getElementById('lb-status').textContent = "Missing LEADERBOARD_CSV_URL.";
+}
+</script>
+</body>
+</html>
