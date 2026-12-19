@@ -130,6 +130,15 @@ document.getElementById('btn-list').classList.toggle('active', tab === 'list');
 document.getElementById('btn-lb').classList.toggle('active', tab === 'lb');
 }
 
+function getVal(row, ...keys) {
+const entries = Object.entries(row).map(([k, v]) => [k.toLowerCase().trim(), (v ?? '').trim()]);
+for (const key of keys) {
+const hit = entries.find(([k]) => k === key.toLowerCase().trim());
+if (hit && hit[1] !== '') return hit[1];
+}
+return '';
+}
+
 function renderLevels(data) {
 const container = document.getElementById('list-container');
 const status = document.getElementById('list-status');
@@ -140,16 +149,27 @@ container.innerHTML = "";
 return;
 }
 status.classList.add('hidden');
-container.innerHTML = data.map((row, i) => `
+container.innerHTML = data.map((row, i) => {
+const rank = getVal(row, 'Rank', '#') || (i + 1);
+const name = getVal(row, 'Level Name', 'Level', 'Name') || 'Untitled Level';
+const creator = getVal(row, 'Creator', 'Author') || 'Unknown';
+const tier = getVal(row, 'Tier/AREDL', 'Tier', 'AREDL');
+const victor = getVal(row, 'First Victor', 'Verifier');
+const points = getVal(row, 'Points', 'Pts') || '—';
+const metaParts = [`by ${creator}`];
+if (tier) metaParts.push(tier);
+if (victor) metaParts.push(`First Victor: ${victor}`);
+return `
 <div class="card">
-<div class="rank">#${row['Rank'] || i + 1}</div>
+<div class="rank">#${rank}</div>
 <div class="info">
-<div class="level-name">${row['Level Name'] || 'Untitled Level'}</div>
-<div class="meta">by ${row['Creator'] || 'Unknown'}${row['Tier/AREDL'] ? ' • ' + row['Tier/AREDL'] : ''}${row['First Victor'] ? ' • First Victor: ' + row['First Victor'] : ''}</div>
+<div class="level-name">${name}</div>
+<div class="meta">${metaParts.join(' • ')}</div>
 </div>
-<div class="points">${row['Points'] || '—'} pts</div>
+<div class="points">${points} pts</div>
 </div>
-`).join('');
+`;
+}).join('');
 }
 
 function renderLeaderboard(data) {
@@ -167,16 +187,15 @@ table.classList.remove('hidden');
 tbody.innerHTML = data.map((row, i) => `
 <tr>
 <td><strong>#${i + 1}</strong></td>
-<td>${row['Player'] || 'Unknown'}</td>
-<td>${row['Points'] || '0'}</td>
-<td>${row['Completions'] || '0'}</td>
-<td>${row['Verifications'] || '0'}</td>
-<td>${row['Hardest Demon'] || '—'}</td>
-<td>${row['Hardest Demon Rank'] || '—'}</td>
+<td>${getVal(row, 'Player', 'Name') || 'Unknown'}</td>
+<td>${getVal(row, 'Points', 'Pts') || '0'}</td>
+<td>${getVal(row, 'Completions', 'Demons') || '0'}</td>
+<td>${getVal(row, 'Verifications') || '0'}</td>
+<td>${getVal(row, 'Hardest Demon', 'Hardest') || '—'}</td>
+<td>${getVal(row, 'Hardest Demon Rank', 'Rank') || '—'}</td>
 </tr>
 `).join('');
 }
-
 function filterItems() {
 const q = document.getElementById('search').value.toLowerCase();
 renderLevels(allLevels.filter(r => JSON.stringify(r).toLowerCase().includes(q)));
